@@ -153,6 +153,7 @@ if (isset($dataMhs['username']) && $dataMhs['username']) {
 
             <div class="form-group">
                 <label>Ganti Foto (kosongkan jika tidak ingin ganti)</label>
+                <small>Harap unggah file JPG/PNG</small>
                 <input type="file" name="foto" accept="image/*">
             </div>
 

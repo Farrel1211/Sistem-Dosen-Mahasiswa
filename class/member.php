@@ -28,6 +28,7 @@ class MemberModel extends OrangTua
             LEFT JOIN mahasiswa mhs ON a.nrp_mahasiswa = mhs.nrp
             LEFT JOIN dosen d ON a.npk_dosen = d.npk
             WHERE m.idgrup = ?
+              AND (m.status_member = 'AKTIF' OR m.status_member IS NULL)
             ORDER BY (CASE WHEN mhs.nama IS NOT NULL THEN mhs.nama ELSE d.nama END) ASC
         ";
 
@@ -110,7 +111,7 @@ class MemberModel extends OrangTua
 
     public function deleteMember($idgrup, $username)
     {
-        $sql = "DELETE FROM member_grup WHERE idgrup = ? AND username = ?";
+        $sql = "UPDATE member_grup SET status_member = 'KELUAR' WHERE idgrup = ? AND username = ?";
         $stmt = $this->mysqli->prepare($sql);
         $stmt->bind_param("is", $idgrup, $username);
         $stmt->execute();

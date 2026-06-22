@@ -1,4 +1,4 @@
--- MySQL dump 10.13  Distrib 5.6.23, for Win64 (x86_64)
+-- MySQL dump 10.13  Distrib 8.0.38, for Win64 (x86_64)
 --
 -- Host: 127.0.0.1    Database: fullstack
 -- ------------------------------------------------------
@@ -7,7 +7,7 @@
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
 /*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8 */;
+/*!50503 SET NAMES utf8 */;
 /*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
 /*!40103 SET TIME_ZONE='+00:00' */;
 /*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
@@ -21,7 +21,7 @@
 
 DROP TABLE IF EXISTS `akun`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `akun` (
   `username` varchar(20) NOT NULL,
   `password` varchar(100) DEFAULT NULL,
@@ -52,19 +52,21 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `chat`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `chat` (
   `idchat` int(11) NOT NULL AUTO_INCREMENT,
   `idthread` int(11) NOT NULL,
   `username_pembuat` varchar(20) NOT NULL,
   `isi` text DEFAULT NULL,
   `tanggal_pembuatan` datetime DEFAULT NULL,
+  `tipe_chat` enum('text','file','image') DEFAULT 'text',
+  `file_path` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`idchat`),
   KEY `fk_chat_thread1_idx` (`idthread`),
   KEY `fk_chat_akun1_idx` (`username_pembuat`),
   CONSTRAINT `fk_chat_akun1` FOREIGN KEY (`username_pembuat`) REFERENCES `akun` (`username`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_chat_thread1` FOREIGN KEY (`idthread`) REFERENCES `thread` (`idthread`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -82,7 +84,7 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `dosen`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `dosen` (
   `npk` char(6) NOT NULL,
   `nama` varchar(45) DEFAULT NULL,
@@ -107,7 +109,7 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `event`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `event` (
   `idevent` int(11) NOT NULL AUTO_INCREMENT,
   `idgrup` int(11) NOT NULL,
@@ -120,7 +122,7 @@ CREATE TABLE `event` (
   PRIMARY KEY (`idevent`),
   KEY `fk_event_grup1_idx` (`idgrup`),
   CONSTRAINT `fk_event_grup1` FOREIGN KEY (`idgrup`) REFERENCES `grup` (`idgrup`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -138,19 +140,19 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `grup`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `grup` (
   `idgrup` int(11) NOT NULL AUTO_INCREMENT,
   `username_pembuat` varchar(20) NOT NULL,
   `nama` varchar(45) DEFAULT NULL,
-  `deskripsi` varchar(45) DEFAULT NULL,
+  `deskripsi` text DEFAULT NULL,
   `tanggal_pembentukan` datetime DEFAULT NULL,
   `jenis` enum('Privat','Publik') DEFAULT NULL,
   `kode_pendaftaran` varchar(45) DEFAULT NULL,
   PRIMARY KEY (`idgrup`),
   KEY `fk_grup_akun1_idx` (`username_pembuat`),
   CONSTRAINT `fk_grup_akun1` FOREIGN KEY (`username_pembuat`) REFERENCES `akun` (`username`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -168,7 +170,7 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `mahasiswa`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `mahasiswa` (
   `nrp` char(9) NOT NULL,
   `nama` varchar(45) DEFAULT NULL,
@@ -196,10 +198,11 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `member_grup`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `member_grup` (
   `idgrup` int(11) NOT NULL,
   `username` varchar(20) NOT NULL,
+  `status_member` enum('AKTIF','KELUAR') DEFAULT 'AKTIF',
   PRIMARY KEY (`idgrup`,`username`),
   KEY `fk_grup_has_akun_akun1_idx` (`username`),
   KEY `fk_grup_has_akun_grup1_idx` (`idgrup`),
@@ -218,12 +221,39 @@ LOCK TABLES `member_grup` WRITE;
 UNLOCK TABLES;
 
 --
+-- Table structure for table `mention_chat`
+--
+
+DROP TABLE IF EXISTS `mention_chat`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mention_chat` (
+  `idmention` int(11) NOT NULL AUTO_INCREMENT,
+  `idchat` int(11) NOT NULL,
+  `username_mentioned` varchar(50) NOT NULL,
+  `is_read` tinyint(1) DEFAULT 0,
+  PRIMARY KEY (`idmention`),
+  KEY `idchat` (`idchat`),
+  CONSTRAINT `mention_chat_ibfk_1` FOREIGN KEY (`idchat`) REFERENCES `chat` (`idchat`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `mention_chat`
+--
+
+LOCK TABLES `mention_chat` WRITE;
+/*!40000 ALTER TABLE `mention_chat` DISABLE KEYS */;
+/*!40000 ALTER TABLE `mention_chat` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `thread`
 --
 
 DROP TABLE IF EXISTS `thread`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `thread` (
   `idthread` int(11) NOT NULL AUTO_INCREMENT,
   `username_pembuat` varchar(20) NOT NULL,
@@ -235,7 +265,7 @@ CREATE TABLE `thread` (
   KEY `fk_thread_grup1_idx` (`idgrup`),
   CONSTRAINT `fk_thread_akun1` FOREIGN KEY (`username_pembuat`) REFERENCES `akun` (`username`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_thread_grup1` FOREIGN KEY (`idgrup`) REFERENCES `grup` (`idgrup`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -256,4 +286,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2025-10-22 22:53:03
+-- Dump completed on 2026-06-01 15:32:18

@@ -103,6 +103,7 @@ if (isset($_SESSION['insert_status'])) {
 
             <div class="form-group">
                 <label>Foto Profil</label>
+                <small>Harap unggah file JPG/PNG</small>
                 <input type="file" name="foto" accept="image/*" required>
             </div>
 

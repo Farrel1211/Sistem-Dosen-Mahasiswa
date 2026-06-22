@@ -19,7 +19,7 @@ if (isset($_POST['action'])) {
 
 
 if ($action == 'list_my_groups') {
-    $data = $groupModel->getGroupsByMember($username_mhs);
+    $data = $groupModel->getGroupsByMahasiswa($username_mhs);
     if (!$data) {
         $data = [];
     }

@@ -78,20 +78,46 @@ class GroupModel extends OrangTua
         return ($this->mysqli->errno == 1062);
     }
 
-    public function getGroupsByMember($username)
+    // Untuk DOSEN: tampilkan grup yang dibuat sendiri + grup lain yang masih aktif diikuti
+    public function getGroupsByDosen($username)
     {
-        $sql = "SELECT DISTINCT g.idgrup, g.nama, g.deskripsi, g.jenis, g.username_pembuat 
-                FROM grup g 
-                LEFT JOIN member_grup m ON g.idgrup = m.idgrup 
-                WHERE g.username_pembuat = ? OR (m.username = ? AND m.status_member = 'AKTIF')
+        $sql = "SELECT DISTINCT g.idgrup, g.nama, g.deskripsi, g.jenis, g.username_pembuat
+                FROM grup g
+                LEFT JOIN member_grup m ON g.idgrup = m.idgrup AND m.username = ?
+                WHERE g.username_pembuat = ?
+                   OR (m.username = ? AND (m.status_member = 'AKTIF' OR m.status_member IS NULL))
                 ORDER BY g.nama ASC";
-                
+
         $stmt = $this->mysqli->prepare($sql);
-        $stmt->bind_param("ss", $username, $username);
+        $stmt->bind_param("sss", $username, $username, $username);
         $stmt->execute();
         $result = $stmt->get_result();
 
         return $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+    }
+
+    // Untuk MAHASISWA: tampilkan hanya grup yang masih aktif diikuti (tidak bisa buat grup)
+    public function getGroupsByMahasiswa($username)
+    {
+        $sql = "SELECT DISTINCT g.idgrup, g.nama, g.deskripsi, g.jenis, g.username_pembuat
+                FROM grup g
+                JOIN member_grup m ON g.idgrup = m.idgrup
+                WHERE m.username = ?
+                  AND (m.status_member = 'AKTIF' OR m.status_member IS NULL)
+                ORDER BY g.nama ASC";
+
+        $stmt = $this->mysqli->prepare($sql);
+        $stmt->bind_param("s", $username);
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        return $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+    }
+
+    // Tetap ada untuk backward compatibility, default ke behavior dosen
+    public function getGroupsByMember($username)
+    {
+        return $this->getGroupsByDosen($username);
     }
 
 
@@ -154,12 +180,25 @@ class GroupModel extends OrangTua
         if ($group['jenis'] == 'Privat' && $group['kode_pendaftaran'] != $kode)
             return 'wrong_code';
 
+        // Cek apakah row sudah ada (mungkin pernah join lalu keluar)
+        $stmt = $this->mysqli->prepare("SELECT status_member FROM member_grup WHERE idgrup = ? AND username = ?");
+        $stmt->bind_param("is", $idgrup, $username);
+        $stmt->execute();
+        $existing = $stmt->get_result()->fetch_assoc();
+
+        if ($existing) {
+            if ($existing['status_member'] == 'AKTIF')
+                return 'duplicate'; // sudah aktif di grup ini
+            // Status KELUAR → aktifkan kembali
+            $stmt = $this->mysqli->prepare("UPDATE member_grup SET status_member = 'AKTIF' WHERE idgrup = ? AND username = ?");
+            $stmt->bind_param("is", $idgrup, $username);
+            return $stmt->execute() ? 'success' : 'error';
+        }
+
+        // Belum pernah join sama sekali → INSERT baru
         $stmt = $this->mysqli->prepare("INSERT INTO member_grup (idgrup, username) VALUES (?, ?)");
         $stmt->bind_param("is", $idgrup, $username);
-
-        if ($stmt->execute())
-            return 'success';
-        return $this->checkDuplicateError() ? 'duplicate' : 'error';
+        return $stmt->execute() ? 'success' : 'error';
     }
 
     public function getArchiveGroupsByMember($username)

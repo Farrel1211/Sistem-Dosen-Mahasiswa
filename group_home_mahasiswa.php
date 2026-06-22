@@ -4,6 +4,12 @@ if (!isset($_SESSION['iduser'])) {
     header("Location: login.php");
     exit;
 }
+
+if ($_SESSION['role'] != 'mahasiswa') {
+    header("Location: index.php");
+    exit;
+}
+
 $username_mhs = $_SESSION['iduser'];
 ?>
 

@@ -21,7 +21,7 @@ $response = [];
 
 if ($action == 'list') {
 
-    $data = $groupModel->getGroupsByMember($username_dosen);
+    $data = $groupModel->getGroupsByDosen($username_dosen);
     if (!$data)
         $data = [];
 
